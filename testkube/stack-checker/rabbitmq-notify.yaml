@@ -1,4 +1,5 @@
 # Reusable step: post one message per run to a RabbitMQ queue.
+# Connects over TLS (5671) from a Go program built in FIPS 140-3 mode.
 # Add it as the last step of any workflow:
 #   - name: Post the result to RabbitMQ
 #     condition: always
@@ -24,6 +25,10 @@ spec:
       description: Optional JSON file from an earlier step, with the status and counts
       type: string
       default: ""
+    host:
+      description: RabbitMQ address, must match a name in the broker's certificate
+      type: string
+      default: rabbitmq.rabbitmq.svc.cluster.local
   steps:
     - name: Post the result to RabbitMQ
       condition: always
@@ -32,17 +37,34 @@ spec:
           uri: https://github.com/neuralnimbus22/order-demo-enterprise
           revision: stack-checker
           paths:
-            - tests/rabbitmq-notify
-          mountPath: /data/notify
+            - tests/rabbitmq
+          mountPath: /data/rabbitmq
           verbosity: quiet
       container:
-        image: python:3.12-slim
+        image: golang:1.27
+        workingDir: /data/rabbitmq/tests/rabbitmq
         env:
-          - name: RABBITMQ_URL
+          - name: GOFIPS140            # compile in the Go Cryptographic Module v1.0.0 (CMVP #5247), FIPS mode on
+            value: v1.0.0
+          - name: CGO_ENABLED
+            value: "0"
+          - name: RABBITMQ_HOST
+            value: "{{ config.host }}"
+          - name: RABBITMQ_USERNAME
             valueFrom:
               secretKeyRef:
                 name: rabbitmq-credentials
-                key: url
+                key: username
+          - name: RABBITMQ_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: rabbitmq-credentials
+                key: password
+          - name: RABBITMQ_CA          # lab CA, so the step can verify the broker's certificate
+            valueFrom:
+              configMapKeyRef:
+                name: rabbitmq-ca
+                key: ca.crt
           - name: QUEUE
             value: "{{ config.queue }}"
           - name: RESULTS_FILE
@@ -56,5 +78,4 @@ spec:
           - name: EXECUTION_URL
             value: "{{ dashboard.url }}/organization/{{ organization.id }}/environment/{{ environment.id }}/dashboard/test-workflows/{{ workflow.name }}/execution/{{ execution.id }}"
       shell: |
-        pip install --quiet --disable-pip-version-check --root-user-action=ignore -r /data/notify/tests/rabbitmq-notify/requirements.txt
-        RUN_STATUS='{{ failed ? "failed" : "passed" }}' python3 /data/notify/tests/rabbitmq-notify/notify.py
+        RUN_STATUS='{{ failed ? "failed" : "passed" }}' go run . publish
