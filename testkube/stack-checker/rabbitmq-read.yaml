@@ -1,0 +1,78 @@
+# Reusable step: read every waiting message on a RabbitMQ queue and check that
+# the producer is still making progress. Writes results.json and a JUnit report.
+# Connects over TLS (5671) from a Go program built in FIPS 140-3 mode.
+# Add it to any workflow:
+#   - name: Read the results from RabbitMQ
+#     template:
+#       name: rabbitmq-read
+#       config:
+#         queue: my-queue
+kind: TestWorkflowTemplate
+apiVersion: testworkflows.testkube.io/v1
+metadata:
+  name: rabbitmq-read
+  namespace: testkube
+  labels:
+    purpose: notification
+    tool: rabbitmq
+spec:
+  config:
+    queue:
+      description: Queue to read
+      type: string
+      default: test-results
+    maxAgeMinutes:
+      description: Fail when the newest message is older than this many minutes
+      type: integer
+      default: 15
+    host:
+      description: RabbitMQ address, must match a name in the broker's certificate
+      type: string
+      default: rabbitmq.rabbitmq.svc.cluster.local
+  steps:
+    - name: Read the queue and check progress
+      content:
+        git:
+          uri: https://github.com/neuralnimbus22/order-demo-enterprise
+          revision: stack-checker
+          paths:
+            - tests/rabbitmq
+          mountPath: /data/rabbitmq
+          verbosity: quiet
+      container:
+        image: golang:1.27
+        workingDir: /data/rabbitmq/tests/rabbitmq
+        env:
+          - name: GOFIPS140            # compile in the Go Cryptographic Module v1.0.0 (CMVP #5247), FIPS mode on
+            value: v1.0.0
+          - name: CGO_ENABLED
+            value: "0"
+          - name: RABBITMQ_HOST
+            value: "{{ config.host }}"
+          - name: RABBITMQ_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: rabbitmq-credentials
+                key: username
+          - name: RABBITMQ_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: rabbitmq-credentials
+                key: password
+          - name: RABBITMQ_CA          # lab CA, so the step can verify the broker's certificate
+            valueFrom:
+              configMapKeyRef:
+                name: rabbitmq-ca
+                key: ca.crt
+          - name: QUEUE
+            value: "{{ config.queue }}"
+          - name: MAX_AGE_MINUTES
+            value: "{{ config.maxAgeMinutes }}"
+          - name: OUT_DIR
+            value: /data/artifacts/rabbitmq-read
+      shell: go run . read
+    - name: Save the read report
+      condition: always
+      artifacts:
+        paths:
+          - /data/artifacts/rabbitmq-read/**

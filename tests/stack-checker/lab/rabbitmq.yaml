@@ -1,16 +1,55 @@
-# RabbitMQ for the lab: one broker that Testkube workflow steps post results to.
+# RabbitMQ for the lab: one broker that Testkube workflow steps post results to
+# and read them back from, over TLS on 5671.
 # Apply: kubectl apply -f tests/stack-checker/lab/rabbitmq.yaml
 #
-# Credentials are not in Git. Create them once, before applying this file:
+# Nothing secret is in Git. Create these once, before applying this file.
+#
+# 1. The broker's first user:
 #   kubectl -n rabbitmq create secret generic rabbitmq-default-user \
 #     --from-literal=username=notifier --from-literal=password=<password>
-# Workflow steps read the same login from a Secret in the runner's namespace:
+#
+# 2. The same login for workflow steps, in the runner's namespace:
 #   kubectl -n testkube create secret generic rabbitmq-credentials \
-#     --from-literal=url='amqp://notifier:<password>@rabbitmq.rabbitmq.svc.cluster.local:5672/%2F'
+#     --from-literal=host=rabbitmq.rabbitmq.svc.cluster.local \
+#     --from-literal=username=notifier --from-literal=password=<password>
+#
+# 3. A lab CA and a server certificate for the TLS listener (ECDSA P-256, 1 year):
+#   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ca.key
+#   openssl req -x509 -new -key ca.key -sha256 -days 365 -subj "/CN=lab-rabbitmq-ca" \
+#     -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" -out ca.crt
+#   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out tls.key
+#   openssl req -new -key tls.key -subj "/CN=rabbitmq.rabbitmq.svc.cluster.local" -out tls.csr
+#   openssl x509 -req -in tls.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 365 -sha256 -out tls.crt \
+#     -extfile <(printf '%s\n' "keyUsage=critical,digitalSignature" "extendedKeyUsage=serverAuth" \
+#       "subjectAltName=DNS:rabbitmq.rabbitmq.svc.cluster.local,DNS:rabbitmq.rabbitmq.svc,DNS:rabbitmq")
+#   kubectl -n rabbitmq create secret tls rabbitmq-tls --cert=tls.crt --key=tls.key
+#
+# 4. The CA certificate for workflow steps, so they can verify the broker (not secret):
+#   kubectl -n testkube create configmap rabbitmq-ca --from-file=ca.crt
 apiVersion: v1
 kind: Namespace
 metadata:
   name: rabbitmq
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq-config
+  namespace: rabbitmq
+data:
+  # Mounted as /etc/rabbitmq/conf.d/20-tls.conf. RabbitMQ reads every file in conf.d.
+  20-tls.conf: |
+    # Plain AMQP is off: clients must use TLS on 5671.
+    listeners.tcp = none
+    listeners.ssl.default = 5671
+    # Paths match the rabbitmq-tls Secret mounted at /etc/rabbitmq/tls below.
+    ssl_options.certfile = /etc/rabbitmq/tls/tls.crt
+    ssl_options.keyfile = /etc/rabbitmq/tls/tls.key
+    # Clients log in with a username and password, so no client certificate is asked for.
+    ssl_options.verify = verify_none
+    ssl_options.fail_if_no_peer_cert = false
+    ssl_options.versions.1 = tlsv1.3
+    ssl_options.versions.2 = tlsv1.2
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -28,13 +67,15 @@ spec:
     metadata:
       labels:
         app: rabbitmq
+      annotations:
+        lab/config-version: "2"   # bump when 20-tls.conf changes, so the pod restarts and reads it
     spec:
       containers:
         - name: rabbitmq
           image: rabbitmq:4-management   # official image; "management" adds the web UI on 15672
           ports:
-            - name: amqp
-              containerPort: 5672        # AMQP, the port publishers and consumers use
+            - name: amqps
+              containerPort: 5671        # AMQP over TLS, the only port publishers and consumers use
             - name: management
               containerPort: 15672       # web UI and HTTP API
           env:
@@ -50,12 +91,12 @@ spec:
                   key: password
           readinessProbe:
             tcpSocket:
-              port: amqp
+              port: amqps
             initialDelaySeconds: 15
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
-              port: amqp
+              port: amqps
             initialDelaySeconds: 60
             periodSeconds: 30
           resources:
@@ -67,9 +108,21 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/rabbitmq
+            - name: tls
+              mountPath: /etc/rabbitmq/tls     # tls.crt and tls.key from the rabbitmq-tls Secret
+              readOnly: true
+            - name: config
+              mountPath: /etc/rabbitmq/conf.d/20-tls.conf
+              subPath: 20-tls.conf             # adds one file, keeps the image's own conf.d files
       volumes:
         - name: data
           emptyDir: {}         # lab only: queues are lost when the pod restarts
+        - name: tls
+          secret:
+            secretName: rabbitmq-tls
+        - name: config
+          configMap:
+            name: rabbitmq-config
 ---
 apiVersion: v1
 kind: Service
@@ -82,9 +135,9 @@ spec:
   selector:
     app: rabbitmq
   ports:
-    - name: amqp
-      port: 5672
-      targetPort: amqp
+    - name: amqps
+      port: 5671
+      targetPort: amqps
     - name: management
       port: 15672
       targetPort: management

@@ -1,0 +1,33 @@
+# Reads what stack-checker posted to RabbitMQ and checks the stream is healthy:
+# new messages arrived, the newest is recent, every message is well formed and
+# every run passed. Runs 5 minutes after each stack-checker run.
+kind: TestWorkflow
+apiVersion: testworkflows.testkube.io/v1
+metadata:
+  name: rabbitmq-progress-check
+  namespace: testkube
+  labels:
+    app: order-demo
+    kind: health
+    purpose: stack-checker
+    tool: rabbitmq
+spec:
+  steps:
+    - name: Read the stack checker results from RabbitMQ
+      template:
+        name: rabbitmq-read
+        config:
+          queue: stack-checker-results     # the queue stack-checker posts to
+          maxAgeMinutes: 15                # stack-checker runs every 10 minutes
+  events:
+    - cronjob:
+        cron: "5,15,25,35,45,55 * * * *"   # 5 minutes after each stack-checker run
+        target:
+          match:
+            name:
+              - testkube-runner
+  execution:
+    target:
+      match:
+        name:
+          - testkube-runner
