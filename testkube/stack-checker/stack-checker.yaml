@@ -17,6 +17,7 @@ spec:
       revision: stack-checker
       paths:
         - tests/stack-checker
+      verbosity: quiet
   container:
     image: python:3.12-slim
     workingDir: /data/repo/tests/stack-checker
