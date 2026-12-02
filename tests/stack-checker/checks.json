@@ -1,0 +1,32 @@
+{
+  "description": "Uptime checks for the order-demo stack. Every check is a data entry; check.py is the only logic.",
+  "timeout_seconds": 5,
+  "services": {
+    "storefront-ui": "http://order-demo-ui.order-demo.svc.cluster.local:3000",
+    "auth": "http://auth.order-demo.svc.cluster.local:3001",
+    "order": "http://order.order-demo.svc.cluster.local:3002",
+    "inventory": "http://inventory.order-demo.svc.cluster.local:3003",
+    "payment": "http://payment.order-demo.svc.cluster.local:3004",
+    "product-catalog": "http://product-catalog.order-demo.svc.cluster.local:3005",
+    "user-session": "http://user-session.order-demo.svc.cluster.local:3006"
+  },
+  "checks": [
+    { "name": "storefront-ui is up",      "service": "storefront-ui",   "path": "/api/health", "expect_status": 200 },
+    { "name": "auth is up",               "service": "auth",            "path": "/health",     "expect_status": 200 },
+    { "name": "order is up",              "service": "order",           "path": "/health",     "expect_status": 200 },
+    { "name": "inventory is up",          "service": "inventory",       "path": "/health",     "expect_status": 200 },
+    { "name": "inventory reaches its database", "service": "inventory", "path": "/db/health",  "expect_status": 200 },
+    { "name": "payment is up",            "service": "payment",         "path": "/health",     "expect_status": 200 },
+    { "name": "product-catalog is up",    "service": "product-catalog", "path": "/health",     "expect_status": 200 },
+    { "name": "user-session is up",       "service": "user-session",    "path": "/health",     "expect_status": 200 },
+    { "name": "catalog lists products",   "service": "product-catalog", "path": "/products",   "expect_status": 200, "expect_non_empty_list": true },
+    {
+      "name": "unknown sku is rejected",
+      "note": "Negative check: a request that must fail, and must fail with the right JSON error.",
+      "service": "product-catalog",
+      "path": "/products/no-such-sku",
+      "expect_status": 404,
+      "expect_json": { "error": "unknown product" }
+    }
+  ]
+}

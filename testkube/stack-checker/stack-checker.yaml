@@ -1,0 +1,49 @@
+# Stack checker: the checks in tests/stack-checker/checks.json, run every 10 minutes
+# inside the cluster. Each run keeps its report and posts its result to RabbitMQ.
+kind: TestWorkflow
+apiVersion: testworkflows.testkube.io/v1
+metadata:
+  name: stack-checker
+  namespace: testkube
+  labels:
+    app: order-demo
+    kind: health
+    purpose: stack-checker
+    tool: python
+spec:
+  content:
+    git:
+      uri: https://github.com/neuralnimbus22/order-demo-enterprise
+      revision: stack-checker
+      paths:
+        - tests/stack-checker
+  container:
+    image: python:3.12-slim
+    workingDir: /data/repo/tests/stack-checker
+  events:
+    - cronjob:
+        cron: "*/10 * * * *"
+        target:
+          match:
+            name:
+              - testkube-runner
+  execution:
+    target:
+      match:
+        name:
+          - testkube-runner
+  steps:
+    - name: Check every service in the stack
+      shell: python3 check.py checks.json --out /data/artifacts
+    - name: Save the check report
+      condition: always
+      artifacts:
+        paths:
+          - /data/artifacts/**
+    - name: Post the result to RabbitMQ
+      condition: always
+      template:
+        name: rabbitmq-notify
+        config:
+          queue: stack-checker-results
+          resultsFile: /data/artifacts/results.json

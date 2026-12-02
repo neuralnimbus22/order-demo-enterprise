@@ -1,0 +1,90 @@
+# RabbitMQ for the lab: one broker that Testkube workflow steps post results to.
+# Apply: kubectl apply -f tests/stack-checker/lab/rabbitmq.yaml
+#
+# Credentials are not in Git. Create them once, before applying this file:
+#   kubectl -n rabbitmq create secret generic rabbitmq-default-user \
+#     --from-literal=username=notifier --from-literal=password=<password>
+# Workflow steps read the same login from a Secret in the runner's namespace:
+#   kubectl -n testkube create secret generic rabbitmq-credentials \
+#     --from-literal=url='amqp://notifier:<password>@rabbitmq.rabbitmq.svc.cluster.local:5672/%2F'
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rabbitmq
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  namespace: rabbitmq
+  labels:
+    app: rabbitmq
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rabbitmq            # must match the pod labels below and the Service selector
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4-management   # official image; "management" adds the web UI on 15672
+          ports:
+            - name: amqp
+              containerPort: 5672        # AMQP, the port publishers and consumers use
+            - name: management
+              containerPort: 15672       # web UI and HTTP API
+          env:
+            - name: RABBITMQ_DEFAULT_USER          # first user, created on start
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-default-user
+                  key: username
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-default-user
+                  key: password
+          readinessProbe:
+            tcpSocket:
+              port: amqp
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: amqp
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+      volumes:
+        - name: data
+          emptyDir: {}         # lab only: queues are lost when the pod restarts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq                 # gives the in-cluster address rabbitmq.rabbitmq.svc.cluster.local
+  namespace: rabbitmq
+  labels:
+    app: rabbitmq
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: amqp
+    - name: management
+      port: 15672
+      targetPort: management

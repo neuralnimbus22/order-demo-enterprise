@@ -1,0 +1,59 @@
+# Reusable step: post one message per run to a RabbitMQ queue.
+# Add it as the last step of any workflow:
+#   - name: Post the result to RabbitMQ
+#     condition: always
+#     template:
+#       name: rabbitmq-notify
+#       config:
+#         queue: my-queue
+kind: TestWorkflowTemplate
+apiVersion: testworkflows.testkube.io/v1
+metadata:
+  name: rabbitmq-notify
+  namespace: testkube
+  labels:
+    purpose: notification
+    tool: rabbitmq
+spec:
+  config:
+    queue:
+      description: Queue that gets one message per run
+      type: string
+      default: test-results
+    resultsFile:
+      description: Optional JSON file from an earlier step, with the status and counts
+      type: string
+      default: ""
+  steps:
+    - name: Post the result to RabbitMQ
+      condition: always
+      content:
+        git:
+          uri: https://github.com/neuralnimbus22/order-demo-enterprise
+          revision: stack-checker
+          paths:
+            - tests/rabbitmq-notify
+          mountPath: /data/notify
+      container:
+        image: python:3.12-slim
+        env:
+          - name: RABBITMQ_URL
+            valueFrom:
+              secretKeyRef:
+                name: rabbitmq-credentials
+                key: url
+          - name: QUEUE
+            value: "{{ config.queue }}"
+          - name: RESULTS_FILE
+            value: "{{ config.resultsFile }}"
+          - name: WORKFLOW
+            value: "{{ workflow.name }}"
+          - name: EXECUTION_NAME
+            value: "{{ execution.name }}"
+          - name: EXECUTION_ID
+            value: "{{ execution.id }}"
+          - name: EXECUTION_URL
+            value: "{{ dashboard.url }}/test-workflows/{{ workflow.name }}/execution/{{ execution.id }}"
+      shell: |
+        pip install --quiet --disable-pip-version-check --root-user-action=ignore -r /data/notify/tests/rabbitmq-notify/requirements.txt
+        RUN_STATUS='{{ failed ? "failed" : "passed" }}' python3 /data/notify/tests/rabbitmq-notify/notify.py

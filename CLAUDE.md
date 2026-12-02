@@ -64,6 +64,9 @@ They do not share code, tokens, or a database table.
 | `tests/product-catalog/test_product_catalog.py` | pytest. `/health`, full `/products` list, known sku, 404 on unknown. Not wired into ci-tests.yml yet. |
 | `tests/user-session/test_user_session.py` | pytest. Register, login, and validate, with a unique email per run. Not wired into ci-tests.yml yet. |
 | `tests/load/order-load.js` | k6 load script. Ramps to 500 VUs against `POST /orders` to drive HPA scaling. SLOs: p95<800ms, failed<5%. |
+| `tests/stack-checker/` | Config-driven uptime checks. `checks.json` holds every check as data (service, path, expected status, optional JSON fields, one negative check); `check.py` (standard library only) runs them, prints PASS/FAIL and writes `results.json` + `junit.xml`. `lab/rabbitmq.yaml` is the lab RabbitMQ the results are posted to. |
+| `tests/rabbitmq-notify/` | `notify.py` posts one JSON message per Testkube run to a RabbitMQ queue (pika). Run by the `rabbitmq-notify` template; reads the broker URL from the `rabbitmq-credentials` Secret and never prints it. |
+| `testkube/stack-checker/` | `stack-checker` TestWorkflow (every 10 minutes on runner `testkube-runner`) and the reusable `rabbitmq-notify` TestWorkflowTemplate. Applied to the control plane by hand, not by Flux. |
 | `.github/workflows/build-images.yml` | Builds the six service images multi-arch (linux/amd64 + linux/arm64) and pushes to GHCR. Trigger filtered to `services/**` + this file. |
 | `.github/workflows/ci-tests.yml` | Runs the four original service tests sequentially on the self-hosted runner against the live cluster. |
 | `.github/workflows/pr-tests.yml` | Manual only (`workflow_dispatch`): starts the Testkube workflow `pr-suite` with a pull request number and commit as inputs, and waits for the result. Pull requests start the suite through Flux instead (see `testkube/flux/`). Needs the `TESTKUBE_API_TOKEN` repository secret. |
