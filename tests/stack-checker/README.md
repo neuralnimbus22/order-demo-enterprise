@@ -31,6 +31,7 @@ To add a check, add an entry. No code changes.
 In Testkube, the workflow in [`testkube/stack-checker/`](../../testkube/stack-checker) runs it every
 10 minutes inside the cluster, keeps the report, and posts the result to RabbitMQ.
 `rabbitmq-progress-check` reads those messages back 5 minutes later and checks the stream is healthy.
+`stack-checks-suite` runs both in one go, as child runs, on its own queue so it never takes the scheduled pair's messages.
 The RabbitMQ steps are a Go program, [`tests/rabbitmq`](../rabbitmq), built in FIPS 140-3 mode.
 
 Locally, with port-forwards, point the `services` URLs at `localhost` and run:

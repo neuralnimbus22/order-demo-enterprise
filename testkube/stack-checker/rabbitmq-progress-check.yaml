@@ -12,12 +12,17 @@ metadata:
     purpose: stack-checker
     tool: rabbitmq
 spec:
+  config:
+    queue:
+      type: string
+      default: stack-checker-results    # the queue the scheduled stack-checker runs post to
+      description: RabbitMQ queue to read, the one stack-checker posts to
   steps:
     - name: Read the stack checker results from RabbitMQ
       template:
         name: rabbitmq-read
         config:
-          queue: stack-checker-results     # the queue stack-checker posts to
+          queue: "{{ config.queue }}"
           maxAgeMinutes: 15                # stack-checker runs every 10 minutes
   events:
     - cronjob:

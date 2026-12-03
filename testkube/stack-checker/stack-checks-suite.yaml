@@ -1,0 +1,34 @@
+# Stack checks suite: one run that starts stack-checker, then rabbitmq-progress-check,
+# each as its own child run with its own history. It passes its own RabbitMQ queue to
+# both, so it never takes messages from the scheduled pair. Run it by hand, from CI or
+# from the API; it has no schedule of its own.
+kind: TestWorkflow
+apiVersion: testworkflows.testkube.io/v1
+metadata:
+  name: stack-checks-suite
+  namespace: testkube
+  labels:
+    app: order-demo
+    kind: health
+    purpose: stack-checker
+    type: suite
+spec:
+  steps:
+    - name: Check the stack and post the result
+      execute:
+        workflows:
+          - name: stack-checker
+            config:
+              queue: stack-checks-suite      # a queue only this suite uses
+    - name: Read the result back from RabbitMQ
+      condition: always                    # read back even when a check failed
+      execute:
+        workflows:
+          - name: rabbitmq-progress-check
+            config:
+              queue: stack-checks-suite
+  execution:
+    target:
+      match:
+        name:
+          - testkube-runner
