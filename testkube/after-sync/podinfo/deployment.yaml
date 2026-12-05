@@ -1,0 +1,41 @@
+# podinfo, a small web app that reports its own version. It stands in for any
+# service Flux deploys. Change the image tag in Git to roll out a new version:
+# Flux applies it, waits until the pod is ready, and only then records the new
+# revision. That record is what the Testkube trigger reacts to.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podinfo
+  namespace: podinfo
+  labels:
+    app: podinfo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: podinfo
+  template:
+    metadata:
+      labels:
+        app: podinfo
+    spec:
+      containers:
+        - name: podinfo
+          image: ghcr.io/stefanprodan/podinfo:6.16.0   # a release tag of stefanprodan/podinfo
+          ports:
+            - name: http
+              containerPort: 9898                     # podinfo's default port
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

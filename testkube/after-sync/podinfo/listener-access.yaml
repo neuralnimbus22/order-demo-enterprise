@@ -1,0 +1,26 @@
+# Lets the Testkube runner read Flux Kustomizations in flux-system, so its
+# listener can see the status the trigger matches on. Read only: get, list,
+# watch. The runner's own chart only grants access inside testkube.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: testkube-listener-read-kustomizations
+  namespace: flux-system                      # where Flux keeps its Kustomizations
+rules:
+  - apiGroups: ["kustomize.toolkit.fluxcd.io"]
+    resources: ["kustomizations"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: testkube-listener-read-kustomizations
+  namespace: flux-system
+subjects:
+  - kind: ServiceAccount
+    name: agent-sa-testkube-runner            # spec.template.spec.serviceAccountName of deploy/testkube-runner
+    namespace: testkube
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: testkube-listener-read-kustomizations

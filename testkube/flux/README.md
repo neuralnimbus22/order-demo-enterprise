@@ -13,6 +13,7 @@ Everything that brings [`../pr-checks/`](../pr-checks/) up on a cluster from Git
 | `pr-watch-kustomization.yaml` | `Kustomization`: applies `./pr-watch/`, after the operator is running |
 | `pr-watch/pull-requests.yaml` | `ResourceSetInputProvider`: reads the open pull requests of this repository every 2 minutes |
 | `pr-watch/pr-requests.yaml` | `ResourceSet`: keeps one ConfigMap, `pr-<number>`, per open pull request in `testkube`, with its number and head commit |
+| `podinfo-kustomization.yaml` | `Kustomization`: applies `../after-sync/podinfo` (the podinfo app, its smoke test and the trigger) every minute, and waits until the app is healthy. See [`../after-sync/`](../after-sync/) |
 
 The Testkube runner in the cluster watches the `testkube` namespace and copies every Test Workflow and trigger it finds there to the Testkube control plane. The copy goes one way. A change made in the dashboard is not written back, and the next sync replaces it with what is in Git.
 
@@ -33,7 +34,7 @@ From the repository root, against the cluster's kube context (`default` if left 
 testkube/flux/bootstrap.sh default
 ```
 
-It needs `kubectl`, a k3s or k3d cluster, and a Testkube runner with gitops enabled in the `testkube` namespace. It is safe to run again: anything that already matches is left as it is.
+It needs `kubectl`, a k3s or k3d cluster, and a Testkube runner with gitops enabled in the `testkube` namespace. It is safe to run again: anything that already matches is left as it is. For the smoke test in `../after-sync/` to start on its own, the runner's listener must also watch `flux-system` (see [`../after-sync/`](../after-sync/)).
 
 | Value | Where it comes from |
 |---|---|
@@ -61,7 +62,7 @@ The Flux Operator serves a status page on port 9080. From your Mac:
 kubectl --context default -n flux-system port-forward svc/flux-operator 9080:9080
 ```
 
-Then open http://localhost:9080. It shows every Flux object and its state: the `GitRepository`, the three `Kustomization`s, the operator's `HelmRelease`, and the pull request watch. It is read-only and has no sign-in, and it does not show Secrets or ConfigMaps. Press Ctrl+C in the terminal to stop the port-forward.
+Then open http://localhost:9080. It shows every Flux object and its state: the `GitRepository`, the four `Kustomization`s, the operator's `HelmRelease`, and the pull request watch. It is read-only and has no sign-in, and it does not show Secrets or ConfigMaps. Press Ctrl+C in the terminal to stop the port-forward.
 
 | Value | Where it comes from |
 |---|---|
@@ -75,4 +76,5 @@ Then open http://localhost:9080. It shows every Flux object and its state: the `
 kubectl -n flux-system get kustomizations,resourcesetinputproviders,resourcesets
 kubectl -n testkube get testworkflows,testtriggers -l kustomize.toolkit.fluxcd.io/name=pr-checks
 kubectl -n testkube get configmaps -l pr-request=true
+kubectl -n testkube get testworkflows,testtriggers -l kustomize.toolkit.fluxcd.io/name=podinfo
 ```
