@@ -1,0 +1,18 @@
+# Flux applies ./testkube/after-sync/podinfo: the podinfo app, its smoke test,
+# and the trigger that runs the smoke test after each rollout.
+# wait: true makes Flux check that the app is healthy before it marks the
+# revision as applied. The Testkube trigger reacts to that record.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: podinfo
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: order-demo-enterprise
+  path: ./testkube/after-sync/podinfo
+  prune: true
+  wait: true
+  timeout: 3m

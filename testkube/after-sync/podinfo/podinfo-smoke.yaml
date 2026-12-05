@@ -1,0 +1,40 @@
+# The smoke test that runs after every podinfo rollout.
+# It checks out the Bruno collection in ../bruno from this repository and runs
+# it against podinfo inside the cluster. Each run gets the Git revision Flux
+# applied as config, and keeps a JUnit report as an artifact.
+apiVersion: testworkflows.testkube.io/v1
+kind: TestWorkflow
+metadata:
+  name: podinfo-smoke
+  namespace: testkube                        # where the runner syncs workflows from
+  labels:
+    app: podinfo
+spec:
+  config:
+    revision:
+      type: string
+      default: manual
+      description: Git revision Flux applied before this run
+  content:
+    git:
+      uri: https://github.com/neuralnimbus22/order-demo-enterprise
+      revision: main
+      paths:
+        - testkube/after-sync/bruno
+  container:
+    image: node:22-alpine                    # Node for the Bruno CLI
+    workingDir: /data/repo/testkube/after-sync/bruno
+  execution:
+    target:
+      match:
+        name: [testkube-runner]              # the lab runner, inside the cluster with podinfo
+    tags:
+      source: flux
+  steps:
+    - name: Run the Bruno smoke checks
+      shell: npx --yes @usebruno/cli@4.4.0 run --env lab --reporter-junit junit.xml
+    - name: Keep the JUnit report
+      condition: always
+      artifacts:
+        paths:
+          - junit.xml

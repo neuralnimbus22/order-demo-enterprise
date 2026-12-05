@@ -1,0 +1,17 @@
+meta {
+  name: Health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/healthz
+  body: none
+  auth: none
+}
+
+tests {
+  test("podinfo answers its health check", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

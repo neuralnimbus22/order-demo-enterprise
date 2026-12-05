@@ -1,0 +1,16 @@
+# In-cluster address the smoke test calls:
+# http://podinfo.podinfo.svc.cluster.local:9898 (see ../bruno/environments/lab.bru)
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo
+  namespace: podinfo
+  labels:
+    app: podinfo
+spec:
+  selector:
+    app: podinfo
+  ports:
+    - name: http
+      port: 9898
+      targetPort: http

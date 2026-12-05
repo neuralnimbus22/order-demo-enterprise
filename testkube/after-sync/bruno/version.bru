@@ -1,0 +1,22 @@
+meta {
+  name: Version
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/version
+  body: none
+  auth: none
+}
+
+script:post-response {
+  console.log("podinfo version: " + res.getBody().version);
+}
+
+tests {
+  test("podinfo reports the version it runs", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().version).to.be.a("string");
+  });
+}

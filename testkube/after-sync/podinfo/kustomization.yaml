@@ -1,0 +1,12 @@
+# Everything Flux applies for podinfo: the app, its smoke test, the trigger,
+# and the read access the trigger's listener needs. The app and its test ship
+# together, from one folder, in one Flux Kustomization.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - podinfo-smoke.yaml
+  - podinfo-smoke-trigger.yaml
+  - listener-access.yaml

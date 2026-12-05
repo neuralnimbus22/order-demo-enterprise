@@ -1,0 +1,37 @@
+# Runs podinfo-smoke each time Flux finishes applying a new revision of the
+# podinfo Kustomization (../../flux/podinfo-kustomization.yaml).
+#
+# It watches the Flux Kustomization itself, a custom resource. Flux writes
+# status.lastAppliedRevision only after the apply succeeded and, because that
+# Kustomization has wait: true, after the app is healthy. So the trigger fires
+# once per new revision, after the rollout, never in the middle of it.
+apiVersion: tests.testkube.io/v1
+kind: TestTrigger
+metadata:
+  name: podinfo-smoke-after-sync
+  namespace: testkube
+  labels:
+    app: podinfo
+spec:
+  resourceRef:                                # watch a Flux Kustomization
+    group: kustomize.toolkit.fluxcd.io
+    version: v1
+    kind: Kustomization
+  event: modified
+  match:
+    - path: .metadata.name
+      operator: equals
+      value: podinfo                          # only the podinfo Kustomization
+    - path: .status.lastAppliedRevision
+      operator: changed                       # only when Flux applied a new revision
+  action: run
+  execution: testworkflow
+  testSelector:
+    name: podinfo-smoke
+  actionParameters:
+    config:
+      revision: jsonpath={.status.lastAppliedRevision}
+  listener:
+    match:
+      name: [testkube-runner]                 # the lab runner, which also watches flux-system
+  concurrencyPolicy: allow

@@ -4,13 +4,15 @@
 #
 #   1. Apply flux-helmchart.yaml. The cluster's own Helm controller (k3s and
 #      k3d have one) installs Flux from the pinned chart in a Job.
-#   2. Apply the four Flux objects in this folder:
+#   2. Apply the five Flux objects in this folder:
 #        gitrepository.yaml               reads main of this repository
 #        pr-checks-kustomization.yaml     applies ../pr-checks/ into testkube
 #        flux-operator-kustomization.yaml applies ./operator/: the Flux Operator
 #        pr-watch-kustomization.yaml      applies ./pr-watch/: one ConfigMap
 #                                         per open pull request
-#   3. Wait until Flux has read Git and applied all three folders.
+#        podinfo-kustomization.yaml       applies ../after-sync/podinfo/: a
+#                                         small app and its smoke test
+#   3. Wait until Flux has read Git and applied all four folders.
 #   4. List the Test Workflows Flux applied.
 #
 # From then on, Git drives everything. The Testkube runner in the testkube
@@ -69,14 +71,15 @@ section "2. GitRepository and Kustomizations"
   -f "$HERE/gitrepository.yaml" \
   -f "$HERE/pr-checks-kustomization.yaml" \
   -f "$HERE/flux-operator-kustomization.yaml" \
-  -f "$HERE/pr-watch-kustomization.yaml"
+  -f "$HERE/pr-watch-kustomization.yaml" \
+  -f "$HERE/podinfo-kustomization.yaml"
 ok "applied"
 
 # --- 3. wait for Flux ------------------------------------------------------
 section "3. wait for Flux to read Git and apply each folder"
 "${K[@]}" -n "$FLUX_NAMESPACE" wait gitrepository/order-demo-enterprise \
   --for=condition=Ready --timeout=3m
-for ks in pr-checks flux-operator pr-watch; do
+for ks in pr-checks flux-operator pr-watch podinfo; do
   "${K[@]}" -n "$FLUX_NAMESPACE" wait "kustomization/$ks" \
     --for=condition=Ready --timeout=6m
   ok "Flux applied $ks"
