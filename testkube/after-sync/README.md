@@ -46,4 +46,11 @@ kubectl -n flux-system get kustomization podinfo
 kubectl -n podinfo get deploy,svc
 kubectl -n testkube get testworkflow podinfo-smoke
 kubectl -n testkube get testtrigger podinfo-smoke-after-sync
+
+# The revision Flux last applied. The trigger fires when this changes.
+kubectl -n flux-system get kustomization podinfo -o jsonpath='{.status.lastAppliedRevision}{"\n"}'
+
+# The namespaces the runner's listener watches. It must include flux-system.
+kubectl -n testkube get deploy testkube-runner \
+  -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="TESTKUBE_WATCHER_NAMESPACES")].value}{"\n"}'
 ```
