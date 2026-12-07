@@ -15,7 +15,7 @@ Runs a smoke test each time Flux finishes deploying a new version of an app. Her
 4. The runner's listener sees that field change. The trigger `podinfo-smoke-after-sync` runs `podinfo-smoke` with the revision as config.
 5. The run checks out `bruno/` from this repository and runs it against podinfo in the cluster. The JUnit report is kept as an artifact.
 
-Every new commit on `main` gives every Kustomization from this repository a new revision, so the test also runs after commits that do not touch podinfo. To limit it to one app, give the app its own GitRepository with `spec.ignore`, or trigger on the Deployment instead: `event: modified` on Deployment `podinfo`, with the condition `Available`.
+Every new commit on `main` gives every Kustomization from this repository a new revision, so the test also runs after commits that do not touch podinfo. A separate GitRepository with `spec.ignore` does not change that, because the revision is the commit ID and every commit gets a new one. To run only when the app itself changes, trigger on the Deployment instead, with the event `deployment-image-update`. That event fires when Flux applies the new image, before the rollout is done, so it does not wait for the health check the way `lastAppliedRevision` does.
 
 ## What the runner needs
 
