@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: podinfo
-          image: ghcr.io/stefanprodan/podinfo:6.16.0   # a release tag of stefanprodan/podinfo
+          image: ghcr.io/stefanprodan/podinfo:6.17.0   # a release tag of stefanprodan/podinfo
           ports:
             - name: http
               containerPort: 9898                     # podinfo's default port
