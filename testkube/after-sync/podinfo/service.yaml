@@ -1,5 +1,5 @@
 # In-cluster address the smoke test calls:
-# http://podinfo.podinfo.svc.cluster.local:9898 (see ../bruno/environments/lab.bru)
+# http://podinfo.podinfo.svc.cluster.local:9898 (see ../bruno/environments/cluster.bru)
 apiVersion: v1
 kind: Service
 metadata:

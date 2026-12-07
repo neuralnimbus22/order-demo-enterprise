@@ -36,7 +36,7 @@ All four come from the same fact: the Kustomization lives in `flux-system`, not 
 | Port `9898` | podinfo's default HTTP port. `/healthz` and `/readyz` are its probes, `/version` reports its version |
 | `kustomize.toolkit.fluxcd.io`, `v1`, `Kustomization` | The group, version and kind of the Flux Kustomizations in this cluster (`kubectl -n flux-system get kustomizations`) |
 | `.status.lastAppliedRevision` | The field Flux sets once a revision is applied and its health checks pass. In kustomize-controller it is written after `checkHealth` succeeds, so a failed rollout leaves it unchanged |
-| `tkcagent_0eb548f60217796b` | The id of the lab cluster's runner, `testkube-runner`, as the Testkube MCP's `list_agents` lists it |
+| `tkcagent_0eb548f60217796b` | The id of the runner `testkube-runner`, as the Testkube MCP's `list_agents` lists it |
 | `testkube.io/resource-kind`, `-name`, `-namespace` | Labels the listener puts on every event it sees (`pkg/triggers/event.go` in [kubeshop/testkube](https://github.com/kubeshop/testkube)). The kind is compared without case |
 | `agent-sa-testkube-runner` | `spec.template.spec.serviceAccountName` of `deploy/testkube-runner` in `testkube` |
 | `@usebruno/cli@4.4.0` | The Bruno CLI release on npm that the test pins |

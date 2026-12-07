@@ -27,12 +27,12 @@ spec:
   execution:
     target:
       match:
-        name: [testkube-runner]              # the lab runner, inside the cluster with podinfo
+        name: [testkube-runner]              # the runner inside the cluster with podinfo
     tags:
       source: flux
   steps:
     - name: Run the Bruno smoke checks
-      shell: npx --yes @usebruno/cli@4.4.0 run --env lab --reporter-junit junit.xml
+      shell: npx --yes @usebruno/cli@4.4.0 run --env cluster --reporter-junit junit.xml
     - name: Keep the JUnit report
       condition: always
       artifacts:

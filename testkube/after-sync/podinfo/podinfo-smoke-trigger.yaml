@@ -35,5 +35,5 @@ spec:
       revision: jsonpath={.status.lastAppliedRevision}
   listener:
     match:
-      id: [tkcagent_0eb548f60217796b]         # the lab runner, testkube-runner. The runner reads only id here
+      id: [tkcagent_0eb548f60217796b]         # the runner testkube-runner. The runner reads only id here
   concurrencyPolicy: allow
