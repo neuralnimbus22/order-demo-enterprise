@@ -1,6 +1,9 @@
-# Lets the Testkube runner read Flux Kustomizations in flux-system, so its
-# listener can see the status the trigger matches on. Read only: get, list,
-# watch. The runner's own chart only grants access inside testkube.
+# Lets the Testkube runner read Flux Kustomizations, so its listener can see
+# the status the trigger matches on. Read only: get, list, watch.
+#
+# The listener watches the resource in every namespace it listens in, here
+# testkube and flux-system, so it needs read access in both. Without the
+# testkube pair, the runner log repeats a "forbidden" error for testkube.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -19,6 +22,30 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: agent-sa-testkube-runner            # spec.template.spec.serviceAccountName of deploy/testkube-runner
+    namespace: testkube
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: testkube-listener-read-kustomizations
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: testkube-listener-read-kustomizations
+  namespace: testkube                         # the runner's own namespace, which it always watches
+rules:
+  - apiGroups: ["kustomize.toolkit.fluxcd.io"]
+    resources: ["kustomizations"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: testkube-listener-read-kustomizations
+  namespace: testkube
+subjects:
+  - kind: ServiceAccount
+    name: agent-sa-testkube-runner
     namespace: testkube
 roleRef:
   apiGroup: rbac.authorization.k8s.io
