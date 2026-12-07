@@ -30,10 +30,10 @@ Both needs come from the same fact: the Kustomization lives in `flux-system`, no
 
 | Value | Where it comes from |
 |---|---|
-| `ghcr.io/stefanprodan/podinfo:6.16.0` | A release tag of [stefanprodan/podinfo](https://github.com/stefanprodan/podinfo) |
+| `ghcr.io/stefanprodan/podinfo:6.17.0` | A release tag of [stefanprodan/podinfo](https://github.com/stefanprodan/podinfo) |
 | Port `9898` | podinfo's default HTTP port. `/healthz` and `/readyz` are its probes, `/version` reports its version |
 | `kustomize.toolkit.fluxcd.io`, `v1`, `Kustomization` | The group, version and kind of the Flux Kustomizations in this cluster (`kubectl -n flux-system get kustomizations`) |
-| `.status.lastAppliedRevision` | The field Flux sets once a revision is applied |
+| `.status.lastAppliedRevision` | The field Flux sets once a revision is applied and its health checks pass. In kustomize-controller it is written after `checkHealth` succeeds, so a failed rollout leaves it unchanged |
 | `listener: testkube-runner` | The lab cluster's runner, which also watches `flux-system` |
 | `agent-sa-testkube-runner` | `spec.template.spec.serviceAccountName` of `deploy/testkube-runner` in `testkube` |
 | `@usebruno/cli@4.4.0` | The Bruno CLI release on npm that the test pins |
