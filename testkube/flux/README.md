@@ -45,10 +45,10 @@ It needs `kubectl`, a k3s or k3d cluster, and a Testkube runner with gitops enab
 | `type: GitHubPullRequest` | The [ResourceSetInputProvider](https://fluxoperator.dev/docs/crd/resourcesetinputprovider/) type for GitHub pull requests. It exports `id`, `sha`, `branch`, `author` and `title` |
 | `reconcileEvery: "2m"` | Without a token, GitHub allows 60 API calls an hour from one address. Every 2 minutes stays under that |
 | Label `pr-request: "true"` | Set on each ConfigMap in `pr-watch/pr-requests.yaml`, and selected on by the trigger in `../pr-checks/pr-suite-trigger.yaml` |
-| `listener: testkube-runner` | The lab cluster's runner, the one that sees the ConfigMaps |
+| `listener: testkube-runner` | The cluster's runner, the one that sees the ConfigMaps |
 | Namespace `flux-system` | Where Flux, the operator and the Flux objects live |
 | Namespace `testkube` | Where the runner is installed and watches. The workflows, the trigger and the ConfigMaps go there |
-| Context `default` | The lab cluster's context name in the kubeconfig |
+| Context `default` | The cluster's context name in the kubeconfig |
 
 On a cluster that is not k3s or k3d, install the same Flux chart, version and values with `helm`, then apply the Flux objects.
 
@@ -68,7 +68,7 @@ Then open http://localhost:9080. It shows every Flux object and its state: the `
 |---|---|
 | `svc/flux-operator` | The Service the Flux Operator chart creates, named after the release `flux-operator` in `operator/helmrelease.yaml` |
 | `9080:9080` | `web.enabled: true` in `operator/helmrelease.yaml` adds port 9080 to that Service |
-| `--context default` | The lab cluster's context name in the kubeconfig |
+| `--context default` | The cluster's context name in the kubeconfig |
 
 ## Check
 
