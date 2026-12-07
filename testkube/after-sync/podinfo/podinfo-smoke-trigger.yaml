@@ -17,11 +17,13 @@ spec:
     group: kustomize.toolkit.fluxcd.io
     version: v1
     kind: Kustomization
+  selector:                                   # which one, by the labels the listener puts on each event
+    matchLabels:
+      testkube.io/resource-kind: Kustomization
+      testkube.io/resource-name: podinfo
+      testkube.io/resource-namespace: flux-system   # without it, a trigger only matches its own namespace
   event: modified
   match:
-    - path: .metadata.name
-      operator: equals
-      value: podinfo                          # only the podinfo Kustomization
     - path: .status.lastAppliedRevision
       operator: changed                       # only when Flux applied a new revision
   action: run
@@ -33,5 +35,5 @@ spec:
       revision: jsonpath={.status.lastAppliedRevision}
   listener:
     match:
-      name: [testkube-runner]                 # the lab runner, which also watches flux-system
+      id: [tkcagent_0eb548f60217796b]         # the lab runner, testkube-runner. The runner reads only id here
   concurrencyPolicy: allow
