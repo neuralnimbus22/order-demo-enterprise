@@ -1,5 +1,13 @@
 # testkube/after-sync/
 
+> **Testkube feature:** Kubernetes Triggers · [docs](https://docs.testkube.io/articles/test-triggers) · in the dashboard under Integrations, Kubernetes Triggers
+>
+> **What it does:** It runs a Test Workflow when a Kubernetes resource changes in a way you define.
+>
+> **The ask:** Run tests once a Flux deployment finishes. With `wait: true`, Flux records a new revision on the Kustomization only after the deployment is healthy. The trigger runs the test when that revision changes.
+>
+> **See it:** [the trigger](podinfo/podinfo-smoke-trigger.yaml) · [the Test Workflow](podinfo/podinfo-smoke.yaml) · [the test it runs](bruno/)
+
 Runs a smoke test each time Flux finishes deploying a new version of an app. Here the app is podinfo. The pattern is the same for any service Flux deploys.
 
 | Path | What it is |
