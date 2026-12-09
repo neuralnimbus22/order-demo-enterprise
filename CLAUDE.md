@@ -63,6 +63,7 @@ They do not share code, tokens, or a database table.
 | `tests/inventory/test_cache_consistency.py` | pytest. Healthy cache-aside; cache disagreeing with DB → 409 `DATA_INCONSISTENCY`; cache-miss → fallback to DB then repopulate. |
 | `tests/product-catalog/test_product_catalog.py` | pytest. `/health`, full `/products` list, known sku, 404 on unknown. Not wired into ci-tests.yml yet. |
 | `tests/user-session/test_user_session.py` | pytest. Register, login, and validate, with a unique email per run. Not wired into ci-tests.yml yet. |
+| `tests/storefront/test_storefront.py` | pytest. Cross-service storefront checks: catalog list and detail, stock lookup and restock, stock cache flush, a full checkout (order → payment → fulfilled), and register then log in. Runs in random order with `pytest-randomly`; the seed is printed at the top of each run. Run by the Testkube workflow `storefront-regression`. |
 | `tests/load/order-load.js` | k6 load script. Ramps to 500 VUs against `POST /orders` to drive HPA scaling. SLOs: p95<800ms, failed<5%. |
 | `.github/workflows/build-images.yml` | Builds the six service images multi-arch (linux/amd64 + linux/arm64) and pushes to GHCR. Trigger filtered to `services/**` + this file. |
 | `.github/workflows/ci-tests.yml` | Runs the four original service tests sequentially on the self-hosted runner against the live cluster. |
