@@ -1,0 +1,45 @@
+# Property-based API tests with Schemathesis, against podinfo inside the cluster.
+# Schemathesis reads podinfo's Swagger schema and generates requests for each
+# operation. It checks every response: no server errors, and the status code,
+# content type and body match the schema. It writes a JUnit report, which
+# Testkube shows in the execution's Reports tab.
+apiVersion: testworkflows.testkube.io/v1
+kind: TestWorkflow
+metadata:
+  name: podinfo-api-properties
+  namespace: testkube                          # where the runner syncs workflows from
+  labels:
+    demo: property-based-testing
+spec:
+  config:
+    checks:
+      type: string
+      default: all
+      description: Schemathesis checks to run, all or a list such as not_a_server_error
+  execution:
+    target:
+      match:
+        name: [testkube-runner]                # the runner inside the cluster with podinfo
+  steps:
+    - name: Schemathesis against podinfo
+      run:
+        image: ghcr.io/schemathesis/schemathesis:4.35.3
+        args:
+          - run
+          - http://podinfo.podinfo.svc.cluster.local:9898/swagger.json
+          # Only operations that are safe to call on a shared app. This leaves out
+          # /panic, /readyz/disable, /fault_injection/enable, /delay, /chunked,
+          # /status/{code}, /cache, /store and /ws/echo: they stop, slow down or
+          # change podinfo, or need Redis.
+          - '--include-path-regex=^/(api/info|api/echo|env|headers|healthz|readyz|version|token|token/validate)?$'
+          - --checks={{ config.checks }}
+          - --max-examples=25
+          - --request-timeout=5
+          - --report=junit
+          - --report-dir=/data/reports
+    - name: Keep the report
+      condition: always
+      artifacts:
+        workingDir: /data/reports
+        paths:
+          - "*.xml"

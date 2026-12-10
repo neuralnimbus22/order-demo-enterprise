@@ -1,0 +1,50 @@
+# Property-based tests with Hypothesis, run on four pods at once.
+# Each pod runs the same tests with its own random inputs, so one run tries
+# about four times as many inputs in the same time. Each pod writes a JUnit
+# report. The last step keeps them all, and Testkube shows them in the
+# execution's Reports tab.
+apiVersion: testworkflows.testkube.io/v1
+kind: TestWorkflow
+metadata:
+  name: property-tests-parallel
+  namespace: testkube                          # where the runner syncs workflows from
+  labels:
+    demo: property-based-testing
+spec:
+  config:
+    impl:
+      type: string
+      default: fixed
+      description: Which split() the tests check, fixed or buggy
+  content:
+    git:
+      uri: https://github.com/neuralnimbus22/order-demo-enterprise
+      revision: main
+      paths:
+        - testkube/property-based/hypothesis
+  execution:
+    target:
+      match:
+        name: [testkube-runner]                # the runner inside the cluster
+  steps:
+    - name: Property tests on 4 pods
+      parallel:
+        count: 4                               # four pods, each with its own random inputs
+        transfer:
+          - from: /data/repo/testkube/property-based/hypothesis
+        fetch:
+          - from: /data/repo/testkube/property-based/hypothesis/reports
+            to: /data/reports/pod-{{ index }}
+        run:
+          image: python:3.12-slim
+          workingDir: /data/repo/testkube/property-based/hypothesis
+          env:
+            - name: MONEY_IMPL                 # read by money.py
+              value: "{{ config.impl }}"
+          shell: pip install -q --root-user-action=ignore -r requirements.txt && pytest --hypothesis-profile=nightly --junitxml=reports/junit.xml
+    - name: Keep the reports
+      condition: always
+      artifacts:
+        workingDir: /data/reports
+        paths:
+          - "**/*"
