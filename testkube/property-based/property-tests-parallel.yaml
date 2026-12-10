@@ -19,7 +19,7 @@ spec:
   content:
     git:
       uri: https://github.com/neuralnimbus22/order-demo-enterprise
-      revision: property-based-examples
+      revision: main
       paths:
         - testkube/property-based/hypothesis
   execution:

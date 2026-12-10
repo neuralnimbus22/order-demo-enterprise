@@ -11,6 +11,11 @@ metadata:
   labels:
     demo: property-based-testing
 spec:
+  config:
+    checks:
+      type: string
+      default: all
+      description: Schemathesis checks to run, all or a list such as not_a_server_error
   execution:
     target:
       match:
@@ -27,6 +32,7 @@ spec:
           # /status/{code}, /cache, /store and /ws/echo: they stop, slow down or
           # change podinfo, or need Redis.
           - '--include-path-regex=^/(api/info|api/echo|env|headers|healthz|readyz|version|token|token/validate)?$'
+          - --checks={{ config.checks }}
           - --max-examples=25
           - --request-timeout=5
           - --report=junit
