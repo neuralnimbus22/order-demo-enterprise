@@ -1,13 +1,15 @@
-# The demo: Test Workflows in Git, applied by Argo CD, run on every pull
-# request by the Testkube GitHub app. See testkube/argocd/README.md.
+# The demo: a Test Workflow kept in a GitOps repository (order-demo-gitops),
+# applied by Argo CD, and run on every pull request in this repository by the
+# Testkube GitHub app. See testkube/github-app/README.md.
 # Run from the repository root on a Mac. `just tools` checks what it needs.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 ctx       := env_var_or_default("KUBE_CONTEXT", "default")
 repo      := "neuralnimbus22/order-demo-enterprise"
+gitops    := "neuralnimbus22/order-demo-gitops"
 wf        := "checkout-journey"
-app       := "testkube-workflows"
+app       := "order-demo-workflows"
 branch    := "demo/checkout-shipped"
 tmp       := "/tmp/order-demo-pr"
 dashboard := "https://app.testkube.io/organization/tkcorg_b5ace2135f138dc8/environment/tkcenv_362177294460621a/dashboard"
@@ -16,9 +18,9 @@ dashboard := "https://app.testkube.io/organization/tkcorg_b5ace2135f138dc8/envir
 default:
     @just --list --unsorted
 
-# 1. the Test Workflow, as it sits in Git
+# 1. the Test Workflow, as it sits in the GitOps repository
 workflow:
-    @cat testkube/argocd/workflows/{{wf}}.yaml
+    @curl -fsSL https://raw.githubusercontent.com/{{gitops}}/main/workflows/{{wf}}.yaml
 
 # 2. Argo CD's app: in sync with main, and healthy
 argo:
@@ -59,17 +61,13 @@ reset:
     -git worktree remove --force {{tmp}}
     -git branch -D {{branch}}
 
-# once: create the Argo CD app that applies testkube/argocd/workflows
-argo-bootstrap:
-    kubectl --context {{ctx}} apply -f testkube/argocd/application.yaml
-
-# ask Argo CD to read main now, instead of within 3 minutes
+# ask Argo CD to read the GitOps repository now, instead of within 3 minutes
 argo-refresh:
     kubectl --context {{ctx}} -n argocd annotate application {{app}} argocd.argoproj.io/refresh=normal --overwrite
 
 # check the tools this demo needs
 tools:
-    @for t in just gh kubectl testkube; do if command -v "$t" >/dev/null; then echo "ok       $t"; else echo "missing  $t"; fi; done
+    @for t in just gh kubectl testkube curl; do if command -v "$t" >/dev/null; then echo "ok       $t"; else echo "missing  $t"; fi; done
     gh auth status
     kubectl --context {{ctx}} --request-timeout=10s -n argocd get application {{app}}
     testkube get testworkflow {{wf}} >/dev/null && echo "ok       the Testkube CLI sees {{wf}}"
