@@ -14,3 +14,8 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# Demo state (just start)
+.demo-state/
+# Talking points for one customer (just start)
+demo-notes.local

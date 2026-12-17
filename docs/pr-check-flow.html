@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a pull request gets tested</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#160F31;font-family:'Nunito Sans',system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 28px 16px}
+header{display:flex;align-items:center;gap:18px;margin-bottom:6px}
+header img{height:26px}
+.eb{font-size:12px;font-weight:800;letter-spacing:.12em;color:#5048E4}
+h1{font-size:22px;font-weight:800;margin:2px 0 0}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:'Nunito Sans',sans-serif;fill:#160F31}
+.cont{stroke:#CFCBFD;stroke-width:1.5}
+.eyebrow{font-size:11.5px;font-weight:800;letter-spacing:.12em;fill:#5048E4!important}
+.box{fill:#fff;stroke:#CFCBFD;stroke-width:1.5;transition:stroke .3s}
+.t{font-size:16px;font-weight:800} .tcp{font-size:17px;font-weight:800} .ts{font-size:13px;font-weight:700}
+.s{font-size:12.5px;fill:#4A4560!important}
+.m{font-family:'Inconsolata',monospace!important;font-size:13px;fill:#3A3355!important}
+.chip rect{fill:#fff;stroke:#CFCBFD;stroke-width:1.2}
+.pill rect{fill:#E8E5FF;stroke:#5048E4;stroke-width:1.5} .pill text{font-size:12px;font-weight:800;fill:#5048E4!important}
+[data-kind]{transition:opacity .35s}
+.node.new .box{stroke:#FEB240;stroke-width:3}
+.node.new.chip rect{stroke:#FEB240;stroke-width:2.5}
+.edge path{fill:none;stroke:#160F31;stroke-width:2;marker-end:url(#ahN)}
+.edge.cur path{stroke:#5048E4;stroke-width:2.6;marker-end:url(#ahP)}
+.edge.nomark path{marker-end:none} .edge.dashed path{stroke-dasharray:7 6}
+.el{font-size:11.5px;font-weight:700} .el.sm{font-size:10.5px} .edge.cur .el{fill:#5048E4}
+.bar{display:flex;align-items:center;gap:24px;border-top:1px solid #CFCBFD;margin-top:8px;padding-top:12px}
+.cap{flex:1;min-height:64px}
+.cnt{font-family:'Inconsolata',monospace;font-size:13px;color:#6B6585}
+.ct{font-size:22px;font-weight:800;margin:2px 0}
+.cl{font-size:16px;color:#3A3355}
+.nav{display:flex;align-items:center;gap:10px}
+button{font:700 15px 'Nunito Sans',sans-serif;border-radius:10px;padding:9px 16px;cursor:pointer;border:1.5px solid #CFCBFD;background:#fff;color:#160F31}
+button.pri{background:#5048E4;border-color:#5048E4;color:#fff}
+button:disabled{opacity:.35;cursor:default}
+#stage{position:relative} #intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:28px;opacity:0;pointer-events:none;transition:opacity .35s} #intro.on{opacity:1}
+.card{width:430px;border:2px solid #CFCBFD;border-radius:18px;padding:26px 28px;background:#fff} .card.main{border-color:#5048E4;box-shadow:0 0 0 5px #E8E5FF}
+.card .e2{font-size:12px;font-weight:800;letter-spacing:.12em;color:#5048E4} .card.side .e2{color:#6B6585} .card h2{font-size:24px;font-weight:800;margin:8px 0 10px} .card.side h2{color:#3A3355} .card p{font-size:17px;line-height:1.45;color:#3A3355;margin:0}
+.dots{display:flex;gap:6px;margin-right:6px} .dots i{width:8px;height:8px;border-radius:50%;background:#CFCBFD;display:block} .dots i.on{background:#5048E4}
+</style></head>
+<body tabindex="0"><div class="wrap">
+<header><img src="data:image/png;base64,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" alt="Testkube"><div><div class="eb">HOW A PULL REQUEST GETS TESTED</div><h1>Every pull request is tested in your cluster, and the result decides the merge.</h1></div></header>
+<div id="stage"><div id="intro"><div class="card main"><div class="e2">TODAY'S DEMO</div><h2>The Testkube GitHub app</h2><p>It runs your Test Workflows on each pull request and posts the Testkube check. Your GitHub branch rule requires that check, so a failing test keeps the merge closed.</p></div><div class="card side"><div class="e2">ALSO IN TESTKUBE</div><h2>Quality Gates</h2><p>A separate feature, for releases. It gives one verdict per release, from your test results plus a sign-off. An owner can waive or hold it.</p></div></div>
+<svg viewBox="0 0 1200 600" role="img" aria-label="How a pull request gets tested with Testkube">
+<defs>
+<marker id="ahN" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#160F31"/></marker>
+<marker id="ahP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5048E4"/></marker>
+</defs>
+<g class="node" data-kind="node" data-step="2"><rect class="cont" x="20" y="16" width="280" height="568" rx="16" fill="#FFFFFF" stroke-dasharray="6 5"/><text class="eyebrow" x="36" y="38">GITHUB</text></g>
+<g class="node" data-kind="node" data-step="3"><rect class="cont" x="880" y="16" width="300" height="568" rx="16" fill="#FFFFFF" stroke-dasharray="6 5"/><text class="eyebrow" x="896" y="38">YOUR KUBERNETES CLUSTER</text></g>
+<g class="node" data-kind="node" data-step="4"><rect class="cont" x="440" y="150" width="320" height="270" rx="16" fill="#E8E5FF"/></g>
+<g class="node" data-kind="node" data-step="4"><text class="tcp" x="600" y="180" text-anchor="middle">Testkube test orchestration</text><text class="m" x="600" y="199" text-anchor="middle">control plane</text></g>
+<g class="node" data-kind="node" data-step="4"><rect class="box" x="455" y="212" width="135" height="44" rx="8"/><text class="ts" x="522.5" y="239.0" text-anchor="middle">Workflow catalog</text></g>
+<g class="node" data-kind="node" data-step="4"><rect class="box" x="605" y="212" width="135" height="44" rx="8"/><text class="ts" x="672.5" y="239.0" text-anchor="middle">Execution engine</text></g>
+<g class="node" data-kind="node" data-step="4"><rect class="box" x="455" y="266" width="135" height="44" rx="8"/><text class="ts" x="522.5" y="293.0" text-anchor="middle">Test observability</text></g>
+<g class="node" data-kind="node" data-step="4"><rect class="box" x="605" y="266" width="135" height="44" rx="8"/><text class="ts" x="672.5" y="293.0" text-anchor="middle">Analytics</text></g>
+<g class="node chip" data-kind="node" data-step="4"><rect x="455" y="326" width="285" height="26" rx="13"/><text class="m" x="467" y="343">checkout-pr · synced from Git</text></g>
+<g class="node chip" data-kind="node" data-step="7"><rect x="455" y="362" width="285" height="26" rx="13"/><text class="m" x="467" y="379">a run for the pull request</text></g>
+<g class="node" data-kind="node" data-step="2"><rect class="box" x="40" y="52" width="240" height="70" rx="10"/><text class="t" x="160.0" y="84.0" text-anchor="middle">GitOps repository</text><text class="m" x="160.0" y="103.0" text-anchor="middle">Test Workflow YAML</text></g>
+<g class="node" data-kind="node" data-step="5"><rect class="box" x="40" y="180" width="240" height="150" rx="10"/><text class="t" x="58" y="204">App repository</text></g>
+<g class="node" data-kind="node" data-step="6"><rect class="box" x="58" y="218" width="204" height="96" rx="10"/><text class="t" x="76" y="242">Pull request</text></g>
+<g class="node" data-kind="node" data-step="6"><text class="s" x="76" y="262">opened by a developer</text></g>
+<g class="node chip" data-kind="node" data-step="8"><rect x="66" y="276" width="190" height="26" rx="13"/><circle cx="80" cy="289" r="5" fill="#E5484D"/><text class="m" x="92" y="293">checkout-pr · failed</text></g>
+<g class="node" data-kind="node" data-step="9"><rect class="box" x="40" y="380" width="240" height="140" rx="10"/><text class="t" x="58" y="404">Branch rule on main</text></g>
+<g class="node" data-kind="node" data-step="9"><text class="m" x="58" y="426">Testkube check must pass</text></g>
+<g class="node chip" data-kind="node" data-step="9"><rect x="58" y="440" width="204" height="26" rx="13"/><circle cx="72" cy="453" r="5" fill="#E5484D"/><text class="m" x="84" y="457">red: merge blocked</text></g>
+<g class="node chip" data-kind="node" data-step="9"><rect x="58" y="474" width="204" height="26" rx="13"/><circle cx="72" cy="487" r="5" fill="#30A46C"/><text class="m" x="84" y="491">green: merge open</text></g>
+<g class="node pill" data-kind="node" data-step="5"><rect x="302" y="192" width="136" height="28" rx="14"/><text x="370" y="211" text-anchor="middle">Testkube GitHub app</text></g>
+<g class="node" data-kind="node" data-step="3"><rect class="box" x="900" y="52" width="260" height="70" rx="10"/><text class="t" x="1030.0" y="84.0" text-anchor="middle">Argo CD</text><text class="s" x="1030.0" y="103.0" text-anchor="middle">deploys from Git</text></g>
+<g class="node" data-kind="node" data-step="3"><rect class="box" x="900" y="160" width="260" height="62" rx="10"/><text class="t" x="1030.0" y="188.0" text-anchor="middle">Test Workflow</text><text class="m" x="1030.0" y="207.0" text-anchor="middle">kind: TestWorkflow</text></g>
+<g class="node" data-kind="node" data-step="4"><rect class="box" x="900" y="250" width="260" height="70" rx="10"/><text class="t" x="1030.0" y="282.0" text-anchor="middle">Runner</text><text class="s" x="1030.0" y="301.0" text-anchor="middle">Testkube runner</text></g>
+<g class="node" data-kind="node" data-step="7"><rect class="box" x="900" y="360" width="260" height="62" rx="10"/><text class="t" x="1030.0" y="388.0" text-anchor="middle">Tests</text><text class="s" x="1030.0" y="407.0" text-anchor="middle">a Kubernetes Job per run</text></g>
+<g class="node" data-kind="node" data-step="3"><rect class="box" x="900" y="470" width="260" height="62" rx="10"/><text class="t" x="1030.0" y="498.0" text-anchor="middle">Your services</text><text class="s" x="1030.0" y="517.0" text-anchor="middle">the app under test</text></g>
+<g class="edge" data-kind="edge" data-step="3"><path d="M 280 87 L 896 87"/><text class="el" x="590" y="79" text-anchor="middle">Argo CD applies it from Git</text></g>
+<g class="edge" data-kind="edge" data-step="3"><path d="M 1030 122 L 1030 156"/></g>
+<g class="edge" data-kind="edge" data-step="4"><path d="M 1030 222 L 1030 246"/><text class="el" x="1042" y="239" text-anchor="start">watched by the runner</text></g>
+<g class="edge" data-kind="edge" data-step="4"><path d="M 898 272 L 764 272"/><text class="el sm" x="820" y="251" text-anchor="middle">gRPC · 443</text><text class="el sm" x="820" y="264" text-anchor="middle">opened by the runner</text></g>
+<g class="edge nomark dashed" data-kind="edge" data-step="5" data-only="1"><path d="M 280 270 L 440 270"/></g>
+<g class="edge" data-kind="edge" data-step="6"><path d="M 262 252 L 436 252"/><text class="el" x="351" y="244" text-anchor="middle">pull request event</text></g>
+<g class="edge" data-kind="edge" data-step="7"><path d="M 762 300 L 896 300"/><text class="el" x="820" y="316" text-anchor="middle">runs tests</text></g>
+<g class="edge" data-kind="edge" data-step="7"><path d="M 1030 320 L 1030 356"/></g>
+<g class="edge" data-kind="edge" data-step="7"><path d="M 1030 422 L 1030 466"/><text class="el" x="1042" y="449" text-anchor="start">tests run against them</text></g>
+<g class="edge" data-kind="edge" data-step="8"><path d="M 898 391 L 764 391"/><text class="el" x="820" y="383" text-anchor="middle">results</text></g>
+<g class="edge" data-kind="edge" data-step="8"><path d="M 440 292 L 266 292"/><text class="el" x="351" y="308" text-anchor="middle">check</text></g>
+<g class="edge" data-kind="edge" data-step="9"><path d="M 160 314 L 160 376"/><text class="el" x="170" y="356" text-anchor="start">must pass</text></g>
+</svg></div>
+<div class="bar"><div class="cap"><div class="cnt" id="cnt"></div><div class="ct" id="ct"></div><div class="cl" id="cl"></div></div>
+<div class="nav"><div class="dots" id="dots"></div><button id="prev">&larr; Back</button><button class="pri" id="next">Next &rarr;</button></div></div>
+</div>
+<script>
+const STEPS = [['A Testkube check on every pull request.', 'Testkube runs your tests on each pull request, and GitHub keeps the merge closed until they pass.'], ['Your Test Workflows live in Git.', 'Kept in your GitOps repository, like today. Nothing in them has to change.'], ['Argo CD applies them to your cluster.', 'The same way it deploys your services.'], ['The runner syncs them up to Testkube.', 'Git stays the source of truth. The runner opens the connection, so there are no inbound ports.'], ['Connect the app repository once.', 'Install the Testkube GitHub app, then pick which Test Workflows run on pull requests.'], ['A developer opens a pull request.', 'GitHub tells Testkube. No GitHub Actions job and no API key to fetch.'], ['Testkube runs the tests in your cluster.', "The runner starts the tests at the pull request's commit, against your services."], ['The result comes back as a check.', 'One check per Test Workflow on the pull request, with a link to the run.'], ["GitHub's branch rule decides the merge.", 'Your rule says the Testkube check must pass. Red keeps the merge blocked. Green opens it.'], ['The whole flow.', 'Git, Argo CD and GitHub stay as they are. Testkube runs the tests and reports back.']];
+const LAST = STEPS.length;
+let cur = 1;
+const dots = document.getElementById('dots');
+for (let i = 1; i <= LAST; i++) { const d = document.createElement('i'); dots.appendChild(d); }
+function show(n) {
+  cur = Math.max(1, Math.min(LAST, n));
+  document.querySelectorAll('[data-kind]').forEach(el => {
+    const k = +el.dataset.step;
+    if (el.dataset.kind === 'edge') {
+      el.style.opacity = (cur === k || (cur === LAST && !el.dataset.only)) ? 1 : 0;
+      el.classList.toggle('cur', cur === k && cur !== LAST);
+    } else {
+      el.style.opacity = cur >= k ? 1 : 0;
+      el.classList.toggle('new', cur === k && cur !== LAST);
+    }
+  });
+  document.getElementById('intro').classList.toggle('on', cur === 1);
+  document.getElementById('cnt').textContent = 'Step ' + cur + ' of ' + LAST;
+  document.getElementById('ct').textContent = STEPS[cur - 1][0];
+  document.getElementById('cl').textContent = STEPS[cur - 1][1];
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i < cur));
+  document.getElementById('prev').disabled = cur === 1;
+  document.getElementById('next').disabled = cur === LAST;
+  try { history.replaceState(null, '', '#' + cur); } catch (e) {}
+}
+window.addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n) show(n); });
+document.getElementById('prev').onclick = () => show(cur - 1);
+document.getElementById('next').onclick = () => show(cur + 1);
+document.addEventListener('keydown', ev => {
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(ev.key)) { ev.preventDefault(); show(cur + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(ev.key)) { ev.preventDefault(); show(cur - 1); }
+  else if (ev.key === 'Home') show(1); else if (ev.key === 'End') show(LAST);
+});
+const h = parseInt((location.hash || '').slice(1), 10);
+show(h >= 1 && h <= LAST ? h : 1);
+document.body.focus();
+</script>
+</body></html>
