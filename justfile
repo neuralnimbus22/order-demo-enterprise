@@ -10,7 +10,7 @@ repo      := "neuralnimbus22/order-demo-enterprise"
 gitops    := "neuralnimbus22/order-demo-gitops"
 wf        := "checkout-pr"
 app       := "order-demo-workflows"
-branch    := "demo/checkout-shipped"
+branch    := "demo/expect-shipped"
 tmp       := "/tmp/order-demo-pr"
 dashboard := "https://app.testkube.io/organization/tkcorg_b5ace2135f138dc8/environment/tkcenv_362177294460621a/dashboard"
 
