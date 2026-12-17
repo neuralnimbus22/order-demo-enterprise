@@ -47,7 +47,7 @@ SAY=(
   "The Testkube runner syncs the workflow up to the control plane.|Same workflow in the dashboard. Git stays the source of truth.|The banner says the runner manages it."
   "Connect the repository once, in the organization settings.|Then pick which Test Workflows run on pull requests.|No GitHub Actions job and no API key to fetch."
   "Each workflow has its own triggers.|checkout-pr runs on every pull request. It is the core check.|pr-k6, the load test, runs only when services/** changes, for the bigger changes."
-  "This is GitHub's own branch rule, set once by your admin.|It says the Testkube check, checkout-pr, must pass before a merge to main.|Testkube posts the check. GitHub decides what blocks."
+  "This is GitHub's own branch rule, set once by your admin.|It says the Testkube check, checkout-pr, must pass before a merge to main.|GitHub only counts that check when it comes from the Testkube app.|Testkube posts the check. GitHub decides what blocks."
   "A developer updates the checkout test for a new order status.|The order service still answers placed.|Opening the pull request is all they do. Testkube starts on its own."
   "Testkube runs the test in the cluster, on the runner. In your setup, your own cluster.|One check per Test Workflow, named after it."
   "The check is red and required, so the merge is blocked.|Your branch rule says the Testkube check must pass.|The Testkube comment links straight to the run."
@@ -118,7 +118,9 @@ act() {
     5)  browse "$TK/github/1253833549/settings/connected-workflows"
         echo "In the browser: the menu on the pr-k6 row, then Edit triggers."
         echo "Show Paths: services/**. Then Cancel." ;;
-    6)  browse "$RULE" ;;
+    6)  browse "$RULE"
+        echo "Scroll to Require status checks to pass, then Additional settings."
+        echo "Point at checkout-pr, from TestkubeBot." ;;
     7)  open_pr ;;
     8)  just checks ;;
     9)  browse_pr ;;
