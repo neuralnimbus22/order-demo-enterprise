@@ -42,9 +42,12 @@ pr:
     gh pr create --repo {{repo}} --base main --head {{branch}} --title "Checkout test: expect shipped right after an order is placed" --body "Demo change. The order service answers placed, so the checkout test fails and the Testkube check goes red."
     gh pr view {{branch}} --repo {{repo}} --web
 
-# 5. watch the Testkube check on the pull request
+# 5. watch the Testkube check on the pull request (waits for it to start)
 checks:
-    gh pr checks {{branch}} --repo {{repo}} --watch --interval 10
+    @sleep 5
+    @echo "Waiting for the Testkube check to start..."
+    @for i in $(seq 1 60); do out=$(gh pr checks {{branch}} --repo {{repo}} 2>/dev/null || true); if [ -n "$out" ]; then exit 0; fi; sleep 3; done; echo "No Testkube check after 3 minutes. Open Event history in Testkube."; exit 1
+    -gh pr checks {{branch}} --repo {{repo}} --watch --interval 5
 
 # 6. run the tests again from the pull request, with a comment
 rerun:
