@@ -103,7 +103,8 @@ act() {
     2)  just argo ;;
     3)  just synced; browse "$TK/test-workflows/checkout-pr/settings/definition" ;;
     4)  browse "$TK/github/1253833549/settings/connected-workflows" ;;
-    5)  echo "In the same Testkube tab: the menu on the pr-k6 row, then Edit triggers."
+    5)  browse "$TK/github/1253833549/settings/connected-workflows"
+        echo "In the browser: the menu on the pr-k6 row, then Edit triggers."
         echo "Show Paths: services/**. Then Cancel." ;;
     6)  browse "$RULE" ;;
     7)  open_pr ;;
