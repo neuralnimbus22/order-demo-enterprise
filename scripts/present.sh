@@ -62,11 +62,12 @@ N=${#TITLES[@]}
 
 # Talking points for one customer, kept out of Git in demo-notes.local (it is in .gitignore).
 # Its lines: "label=For <customer>" once, then "<step>=point|point".
-NOTES_FILE="demo-notes.local"; NOTES_LABEL="For this customer"; NOTES=()
+NOTES_FILE="demo-notes.local"; NOTES_LABEL="For this customer"; NOTES=(); DNOTES=()
 if [[ -f "$NOTES_FILE" ]]; then
   while IFS= read -r line || [[ -n "$line" ]]; do
     case "$line" in
       label=*)   NOTES_LABEL="${line#label=}" ;;
+      d[0-9]*=*) nk="${line%%=*}"; DNOTES[${nk#d}]="${line#*=}" ;;
       [0-9]*=*)  NOTES[${line%%=*}]="${line#*=}" ;;
     esac
   done < "$NOTES_FILE"
@@ -133,26 +134,97 @@ act() {
   esac
 }
 
-screen() {
-  local i=$1
-  clear
-  printf '%sStep %d of %d%s   %s%s%s\n\n' "$D" "$i" "$N" "$R" "$B" "${TITLES[$((i - 1))]}" "$R"
-  act "$i" || printf '\n%sThis step had a problem (see above). Press r to run it again.%s\n' "$Y" "$R"
-  local points p
-  printf '\n%sSay:%s\n' "$C" "$R"
-  IFS='|' read -r -a points <<< "${SAY[$((i - 1))]}"
-  for p in "${points[@]}"; do printf '  - %s\n' "$p"; done
-  local note="${NOTES[$i]:-}"
-  if [[ -n "$note" ]]; then
-    printf '\n%s%s:%s\n' "$Y" "$NOTES_LABEL" "$R"
-    IFS='|' read -r -a points <<< "$note"
-    for p in "${points[@]}"; do printf '  - %s\n' "$p"; done
+# The diagram (docs/pr-check-flow.html) comes first. Enter moves it in Chrome and shows the notes,
+# so the terminal keeps the keyboard. The first time, macOS asks to let the terminal control Chrome.
+DIAGRAM_FILE="$PWD/docs/pr-check-flow.html"
+DTITLES=(
+  "What the quality gate is"
+  "Your Test Workflows live in Git"
+  "Argo CD applies them to your cluster"
+  "The runner syncs them up to Testkube"
+  "Connect the app repository once"
+  "A developer opens a pull request"
+  "Testkube runs the tests in your cluster"
+  "The result comes back as a check"
+  "GitHub's branch rule decides the merge"
+  "The whole flow"
+)
+DSAY=(
+  "A quality gate on every pull request: the Testkube check must pass before a merge.|Testkube runs the tests. GitHub's branch rule decides the merge.|Quality Gates for releases is a separate Testkube feature, if it comes up."
+  "Kept in your GitOps repository, like today.|Nothing in them has to change."
+  "Argo CD applies them to the cluster, the same way it deploys your services."
+  "The runner watches the Test Workflow and syncs it up to the control plane.|The runner opens the connection: gRPC on 443, no inbound ports.|Git stays the source of truth."
+  "Install the Testkube GitHub app on the repository, once.|Then pick which Test Workflows run on pull requests."
+  "GitHub tells Testkube through the app.|No GitHub Actions job and no API key to fetch."
+  "The control plane asks the runner to run the workflow.|The tests run as a Kubernetes Job, at the pull request's commit, against your services."
+  "Results go back to Testkube.|One check per Test Workflow on the pull request, with a link to the run."
+  "Your rule says the Testkube check must pass.|Red keeps the merge blocked. Green opens it."
+  "Git, Argo CD and GitHub stay as they are.|Testkube runs the tests and reports back.|Now let's see it live."
+)
+DN=${#DTITLES[@]}
+
+diagram_show() {
+  local url="file://$DIAGRAM_FILE#$1" res=""
+  if [[ -n "${NO_BROWSER:-}" ]]; then printf '%sDiagram at step %s%s\n' "$D" "$1" "$R"; return 0; fi
+  res=$(osascript - "$url" 2>/dev/null <<'OSA'
+on run argv
+  set u to item 1 of argv
+  tell application "Google Chrome"
+    repeat with w in windows
+      repeat with t in tabs of w
+        if (URL of t) contains "pr-check-flow.html" then
+          set URL of t to u
+          return "ok"
+        end if
+      end repeat
+    end repeat
+  end tell
+  return "none"
+end run
+OSA
+) || true
+  [[ "$res" == "ok" ]] && return 0
+  if [[ "$res" == "none" || ! -f "$STATE/diagram-open" ]]; then
+    open -a "Google Chrome" "$url" >/dev/null 2>&1 || open "$url" >/dev/null 2>&1 || true
+    touch "$STATE/diagram-open"
+  else
+    printf '%sThe terminal could not move the diagram. Click Next on the page.%s\n' "$Y" "$R"
   fi
 }
 
-i=${1:-1}
-if ! [[ "$i" =~ ^[0-9]+$ ]] || (( i < 1 || i > N )); then
-  echo "Pick a step from 1 to $N, for example: just start 9"
+print_points() {
+  local points p
+  IFS='|' read -r -a points <<< "$1"
+  for p in "${points[@]}"; do printf '  - %s\n' "$p"; done
+}
+
+screen() {
+  local i=$1 j note
+  clear
+  if (( i <= DN )); then
+    printf '%sDiagram %d of %d%s   %s%s%s\n\n' "$D" "$i" "$DN" "$R" "$B" "${DTITLES[$((i - 1))]}" "$R"
+    diagram_show "$i"
+    printf '\n%sSay:%s\n' "$C" "$R"; print_points "${DSAY[$((i - 1))]}"
+    note="${DNOTES[$i]:-}"
+  else
+    j=$((i - DN))
+    printf '%sStep %d of %d%s   %s%s%s\n\n' "$D" "$j" "$N" "$R" "$B" "${TITLES[$((j - 1))]}" "$R"
+    act "$j" || printf '\n%sThis step had a problem (see above). Press r to run it again.%s\n' "$Y" "$R"
+    printf '\n%sSay:%s\n' "$C" "$R"; print_points "${SAY[$((j - 1))]}"
+    note="${NOTES[$j]:-}"
+  fi
+  if [[ -n "$note" ]]; then
+    printf '\n%s%s:%s\n' "$Y" "$NOTES_LABEL" "$R"; print_points "$note"
+  fi
+}
+
+T=$((DN + N))
+if [[ -z "${1:-}" ]]; then
+  i=1
+elif [[ "$1" =~ ^[0-9]+$ ]] && (( $1 >= 1 && $1 <= N )); then
+  i=$(( $1 + DN ))
+else
+  echo "Pick a demo step from 1 to $N, for example: just start 9. Plain just start begins with the diagram."
   exit 1
 fi
 
@@ -171,7 +243,7 @@ while true; do
   fi
   case "$k" in
     "")
-      if (( i < N )); then
+      if (( i < T )); then
         i=$((i + 1)); screen "$i"
       else
         printf '\n\n%sThat was the last step. After the call: just reset%s\n' "$G" "$R"

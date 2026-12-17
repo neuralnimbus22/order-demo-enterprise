@@ -18,8 +18,8 @@ dashboard := "https://app.testkube.io/organization/tkcorg_b5ace2135f138dc8/envir
 default:
     @just --list --unsorted
 
-# the whole demo, one screen per step: Enter next, b back, q quit (just start 9 begins at step 9)
-start step="1":
+# the diagram, then the live demo, one screen per step: Enter next, b back, q quit (just start 9 jumps to demo step 9)
+start step="":
     @bash scripts/present.sh {{step}}
 
 # 1. the Test Workflow, as it sits in the GitOps repository
