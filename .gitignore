@@ -17,3 +17,5 @@ __pycache__/
 
 # Demo state (just start)
 .demo-state/
+# Talking points for one customer (just start)
+demo-notes.local

@@ -60,6 +60,18 @@ SAY=(
 
 N=${#TITLES[@]}
 
+# Talking points for one customer, kept out of Git in demo-notes.local (it is in .gitignore).
+# Its lines: "label=For <customer>" once, then "<step>=point|point".
+NOTES_FILE="demo-notes.local"; NOTES_LABEL="For this customer"; NOTES=()
+if [[ -f "$NOTES_FILE" ]]; then
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    case "$line" in
+      label=*)   NOTES_LABEL="${line#label=}" ;;
+      [0-9]*=*)  NOTES[${line%%=*}]="${line#*=}" ;;
+    esac
+  done < "$NOTES_FILE"
+fi
+
 browse() {
   printf '%sOpening %s%s\n' "$D" "$1" "$R"
   [[ -n "${NO_BROWSER:-}" ]] || open "$1" >/dev/null 2>&1 || true
@@ -128,6 +140,12 @@ screen() {
   printf '\n%sSay:%s\n' "$C" "$R"
   IFS='|' read -r -a points <<< "${SAY[$((i - 1))]}"
   for p in "${points[@]}"; do printf '  - %s\n' "$p"; done
+  local note="${NOTES[$i]:-}"
+  if [[ -n "$note" ]]; then
+    printf '\n%s%s:%s\n' "$Y" "$NOTES_LABEL" "$R"
+    IFS='|' read -r -a points <<< "$note"
+    for p in "${points[@]}"; do printf '  - %s\n' "$p"; done
+  fi
 }
 
 i=${1:-1}
