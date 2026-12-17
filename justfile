@@ -41,9 +41,9 @@ pr:
     git fetch origin main
     git worktree add -b {{branch}} {{tmp}} origin/main
     perl -pi -e 's/get\("status"\) == "placed"/get("status") == "shipped"/' {{tmp}}/tests/checkout/test_checkout_journey.py
-    git -C {{tmp}} commit -m "Checkout test: expect shipped right after an order is placed" -- tests/checkout/test_checkout_journey.py
+    git -C {{tmp}} commit -m "Update the checkout test for the new order status" -- tests/checkout/test_checkout_journey.py
     git -C {{tmp}} push -u origin {{branch}}
-    gh pr create --repo {{repo}} --base main --head {{branch}} --title "Checkout test: expect shipped right after an order is placed" --body "Demo change. The order service answers placed, so the checkout test fails and the Testkube check goes red."
+    gh pr create --repo {{repo}} --base main --head {{branch}} --title "Update the checkout test for the new order status" --body "Orders now show as shipped once checkout completes. This updates the checkout test to match."
     gh pr view {{branch}} --repo {{repo}} --web
 
 # 5. watch the Testkube check on the pull request (waits for it to start)

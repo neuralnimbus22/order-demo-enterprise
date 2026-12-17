@@ -48,7 +48,7 @@ SAY=(
   "Connect the repo once. Pick which workflows run on PRs."
   "Own triggers per workflow. Load test only when services change."
   "GitHub decides what blocks. checkout-pr is required."
-  "A developer changes a test and opens a PR."
+  "A developer updates the checkout test for a new order status."
   "Runs in our cluster. One check per workflow."
   "Red and required. Merge blocked. The comment links the run."
   "One click to the run. The log shows the failing line."
