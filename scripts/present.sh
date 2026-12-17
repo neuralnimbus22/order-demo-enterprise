@@ -138,7 +138,7 @@ act() {
 # so the terminal keeps the keyboard. The first time, macOS asks to let the terminal control Chrome.
 DIAGRAM_FILE="$PWD/docs/pr-check-flow.html"
 DTITLES=(
-  "What the quality gate is"
+  "What the Testkube check is"
   "Your Test Workflows live in Git"
   "Argo CD applies them to your cluster"
   "The runner syncs them up to Testkube"
@@ -150,7 +150,7 @@ DTITLES=(
   "The whole flow"
 )
 DSAY=(
-  "A quality gate on every pull request: the Testkube check must pass before a merge.|Testkube runs the tests. GitHub's branch rule decides the merge.|Quality Gates for releases is a separate Testkube feature, if it comes up."
+  "The Testkube GitHub app runs your tests on every pull request and posts the Testkube check.|The check must pass before a merge.|Testkube runs the tests. GitHub's branch rule decides the merge.|Quality Gates is a separate Testkube feature, for releases."
   "Kept in your GitOps repository, like today.|Nothing in them has to change."
   "Argo CD applies them to the cluster, the same way it deploys your services."
   "The runner watches the Test Workflow and syncs it up to the control plane.|The runner opens the connection: gRPC on 443, no inbound ports.|Git stays the source of truth."
