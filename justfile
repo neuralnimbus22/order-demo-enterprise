@@ -10,7 +10,7 @@ repo      := "neuralnimbus22/order-demo-enterprise"
 gitops    := "neuralnimbus22/order-demo-gitops"
 wf        := "checkout-pr"
 app       := "order-demo-workflows"
-branch    := "demo/expect-shipped"
+branch    := "feature/checkout-order-status"
 tmp       := "/tmp/order-demo-pr"
 dashboard := "https://app.testkube.io/organization/tkcorg_b5ace2135f138dc8/environment/tkcenv_362177294460621a/dashboard"
 
@@ -66,8 +66,10 @@ fix:
 reset:
     -gh pr close {{branch}} --repo {{repo}} --delete-branch
     @git push -q origin --delete {{branch}} 2>/dev/null || true
+    @gh pr close demo/expect-shipped --repo {{repo}} --delete-branch >/dev/null 2>&1 || true
     -git worktree remove --force {{tmp}}
     -git branch -D {{branch}}
+    @git branch -D demo/expect-shipped >/dev/null 2>&1 || true
     @rm -rf .demo-state
 
 # ask Argo CD to read the GitOps repository now, instead of within 3 minutes

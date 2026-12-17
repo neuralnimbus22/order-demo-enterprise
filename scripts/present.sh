@@ -11,7 +11,7 @@
 set -uo pipefail
 
 REPO="neuralnimbus22/order-demo-enterprise"
-BRANCH="demo/expect-shipped"
+BRANCH="feature/checkout-order-status"
 TK="https://app.testkube.io/organization/tkcorg_b5ace2135f138dc8/environment/tkcenv_362177294460621a/dashboard"
 GITOPS_FILE="https://github.com/neuralnimbus22/order-demo-gitops/blob/main/workflows/checkout-pr.yaml"
 RULE="https://github.com/neuralnimbus22/order-demo-enterprise/settings/rules/29760300"
