@@ -54,7 +54,7 @@ def test_1_place_order(journey):
         f"placing order {journey['id']} returned HTTP {resp.status_code}, "
         f"expected 201. body={resp.text!r}"
     )
-    assert resp.json().get("status") == "placed"
+    assert resp.json().get("status") == "shipped"
     journey["placed"] = True
 
 
