@@ -42,20 +42,20 @@ TITLES=(
 )
 
 SAY=(
-  "Lives in Git, like your workflows today."
-  "Argo CD applied it. Synced, healthy."
-  "Same workflow in Testkube. The runner keeps it in sync."
-  "Connect the repo once. Pick which workflows run on PRs."
-  "Own triggers per workflow. Load test only when services change."
-  "GitHub decides what blocks. checkout-pr is required."
-  "A developer updates the checkout test for a new order status."
-  "Runs in our cluster. One check per workflow."
-  "Red and required. Merge blocked. The comment links the run."
-  "One click to the run. The log shows the failing line."
-  "The developer fixes it and pushes."
-  "Testkube runs it again on the new commit."
-  "Green. The merge is open."
-  "Every PR run stays in Testkube, tagged with its PR."
+  "This Test Workflow is kept in Git, like your workflows today.|It pulls the tests from the app repository at the pull request's commit.|Nothing in your workflows has to change."
+  "Argo CD applies the workflow from Git to the cluster.|Synced and Healthy: the cluster matches main, at this commit."
+  "The Testkube runner syncs the workflow up to the control plane.|Same workflow in the dashboard. Git stays the source of truth.|The banner says the runner manages it."
+  "Connect the repository once, in the organization settings.|Then pick which Test Workflows run on pull requests.|No GitHub Actions job and no API key to fetch."
+  "Each workflow has its own triggers.|checkout-pr runs on every pull request. It is the core check.|pr-k6, the load test, runs only when services/** changes, for the bigger changes."
+  "This is GitHub's own branch rule, set once by your admin.|It says the Testkube check, checkout-pr, must pass before a merge to main.|Testkube posts the check. GitHub decides what blocks."
+  "A developer updates the checkout test for a new order status.|The order service still answers placed.|Opening the pull request is all they do. Testkube starts on its own."
+  "Testkube runs the test in the cluster, on the runner. In your setup, your own cluster.|One check per Test Workflow, named after it."
+  "The check is red and required, so the merge is blocked.|Your branch rule says the Testkube check must pass.|The Testkube comment links straight to the run."
+  "One click from the pull request to the run in Testkube.|The log shows the failing line: placed, not shipped.|No digging through CI logs."
+  "The developer puts the test back and pushes.|Every push runs the check again. A comment with @testkube does too."
+  "A new commit, so a new run, on the same runner.|The same check on the pull request updates."
+  "The check is green, so the branch rule is met.|The merge is open."
+  "Every pull request run stays in Testkube.|Logs and test reports for each run, in one place."
 )
 
 N=${#TITLES[@]}
@@ -124,7 +124,10 @@ screen() {
   clear
   printf '%sStep %d of %d%s   %s%s%s\n\n' "$D" "$i" "$N" "$R" "$B" "${TITLES[$((i - 1))]}" "$R"
   act "$i" || printf '\n%sThis step had a problem (see above). Press r to run it again.%s\n' "$Y" "$R"
-  printf '\n%sSay:%s %s\n' "$C" "$R" "${SAY[$((i - 1))]}"
+  local points p
+  printf '\n%sSay:%s\n' "$C" "$R"
+  IFS='|' read -r -a points <<< "${SAY[$((i - 1))]}"
+  for p in "${points[@]}"; do printf '  - %s\n' "$p"; done
 }
 
 i=${1:-1}
