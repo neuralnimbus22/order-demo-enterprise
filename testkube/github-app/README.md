@@ -4,24 +4,24 @@
 >
 > **What it does:** It connects a GitHub repository to a Testkube environment, so pull request activity runs your Test Workflows and the results post back on the pull request as a check.
 >
-> **The ask:** Run the tests on every pull request, with the result on the pull request, while the workflows stay in a GitOps repository. The workflow `checkout-journey` lives in the GitOps repository, and Argo CD keeps it in Testkube. This repository is connected to the app, so each pull request runs `checkout-journey` on the pull request's own code and gets one check and one comment back.
+> **The ask:** Run the tests on every pull request, with the result on the pull request, while the workflows stay in a GitOps repository. The workflow `checkout-pr` lives in the GitOps repository, and Argo CD keeps it in Testkube. This repository is connected to the app, so each pull request runs `checkout-pr` on the pull request's own code and gets one check and one comment back.
 >
-> **See it:** [the workflow, in the GitOps repository](https://github.com/neuralnimbus22/order-demo-gitops/blob/main/workflows/checkout-journey.yaml) · [the test it runs](../../tests/checkout/) · [the demo steps](../../justfile)
+> **See it:** [the workflow, in the GitOps repository](https://github.com/neuralnimbus22/order-demo-gitops/blob/main/workflows/checkout-pr.yaml) · [the test it runs](../../tests/checkout/) · [the demo steps](../../justfile)
 
 ## Where each piece lives
 
 | Piece | Where |
 |---|---|
-| The Test Workflow `checkout-journey` | `workflows/checkout-journey.yaml` in [order-demo-gitops](https://github.com/neuralnimbus22/order-demo-gitops) |
+| The Test Workflow `checkout-pr` | `workflows/checkout-pr.yaml` in [order-demo-gitops](https://github.com/neuralnimbus22/order-demo-gitops) |
 | The Argo CD app `order-demo-workflows` | Namespace `argocd` in the cluster. It applies `workflows/` from `main` of order-demo-gitops into namespace `testkube` |
 | The runner with GitOps turned on | Namespace `testkube`. It copies each workflow there into Testkube |
 | The test code | `tests/checkout/` in this repository |
-| The connection to the GitHub app | Testkube dashboard, Integrations, Git Integration: this repository, with `checkout-journey` attached |
+| The connection to the GitHub app | Testkube dashboard, Integrations, Git Integration: this repository, with `checkout-pr` attached |
 
 ## How a pull request runs its tests
 
 1. A pull request is opened in this repository, or gets a new commit.
-2. The Testkube GitHub app runs `checkout-journey` and sets `revision` to the pull request's head, so the test code comes from the pull request.
+2. The Testkube GitHub app runs `checkout-pr` and sets `revision` to the pull request's head, so the test code comes from the pull request.
 3. The test runs on the runner in the cluster, against the services in `order-demo`.
 4. The result comes back to the pull request as one check and one comment. When a test fails, the comment can include an AI summary of the failure.
 5. A new comment with `@testkube` runs the tests again.
@@ -30,8 +30,8 @@ This repository also starts `pr-suite` for each pull request through Flux (see [
 
 ## Set it up once
 
-1. Merge `checkout-journey` into `main` of order-demo-gitops. Argo CD applies it, and the runner copies it into Testkube.
-2. In the Testkube dashboard, open Integrations, Git Integration. Connect this repository and attach `checkout-journey`. The Testkube GitHub app needs access to this repository.
+1. Merge `checkout-pr` into `main` of order-demo-gitops. Argo CD applies it, and the runner copies it into Testkube.
+2. In the Testkube dashboard, open Integrations, Git Integration. Connect this repository and attach `checkout-pr`. The Testkube GitHub app needs access to this repository.
 
 ## Values and where they come from
 
