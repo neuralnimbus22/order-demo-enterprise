@@ -18,6 +18,10 @@ dashboard := "https://app.testkube.io/organization/tkcorg_b5ace2135f138dc8/envir
 default:
     @just --list --unsorted
 
+# the whole demo, one screen per step: Enter next, b back, q quit (just start 9 begins at step 9)
+start step="1":
+    @bash scripts/present.sh {{step}}
+
 # 1. the Test Workflow, as it sits in the GitOps repository
 workflow:
     @curl -fsSL https://raw.githubusercontent.com/{{gitops}}/main/workflows/{{wf}}.yaml
@@ -61,8 +65,10 @@ fix:
 # close the demo pull request and clean up
 reset:
     -gh pr close {{branch}} --repo {{repo}} --delete-branch
+    @git push -q origin --delete {{branch}} 2>/dev/null || true
     -git worktree remove --force {{tmp}}
     -git branch -D {{branch}}
+    @rm -rf .demo-state
 
 # ask Argo CD to read the GitOps repository now, instead of within 3 minutes
 argo-refresh:
